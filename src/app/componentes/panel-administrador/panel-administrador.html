@@ -92,18 +92,23 @@
             <div class="campo">
               <label for="fechaCierre">Fecha que se cerrará</label>
               <input id="fechaCierre" name="fechaCierre" type="date" [min]="fechaMinima"
-                [(ngModel)]="fechaCierre" required>
+                [(ngModel)]="fechaCierre" [disabled]="guardandoDiasCerrados" required>
             </div>
-            <button type="submit" [disabled]="!fechaCierre || fechaCerrado(fechaCierre)">
-              Cerrar día
+            <button type="submit"
+              [disabled]="guardandoDiasCerrados || !fechaCierre || fechaCerrado(fechaCierre)">
+              {{ guardandoDiasCerrados ? 'Guardando...' : 'Cerrar día' }}
             </button>
           </form>
+          @if (guardandoDiasCerrados) {
+            <p role="status">Guardando las fechas sin atención...</p>
+          }
           @if (diasCerrados.length > 0) {
             <ul class="dias-cerrados">
               @for (dia of diasCerrados; track dia) {
                 <li>
                   <span>{{ formatearFecha(dia) }}</span>
-                  <button type="button" class="secundario" (click)="abrirDia(dia)">Reabrir</button>
+                  <button type="button" class="secundario" [disabled]="guardandoDiasCerrados"
+                    (click)="abrirDia(dia)">Reabrir</button>
                 </li>
               }
             </ul>

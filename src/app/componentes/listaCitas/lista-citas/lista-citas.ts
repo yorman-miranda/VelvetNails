@@ -339,7 +339,10 @@ export class ListaCitas implements OnInit {
     const dias = this.diasSemana;
     const mapa = new Map(dias.map((d, i) => [d.fecha, i]));
     return this.citas()
-      .filter((cita) => cita.estadoCita !== 'RECHAZADA')
+      .filter((cita) =>
+        cita.estadoCita !== 'RECHAZADA' &&
+        !this.diasCerrados.includes(this.fechaDeCita(cita))
+      )
       .map((cita) => {
         const fecha = this.fechaDeCita(cita);
         const columna = mapa.get(fecha);

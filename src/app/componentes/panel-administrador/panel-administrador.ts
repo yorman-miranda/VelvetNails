@@ -14,6 +14,7 @@ export class PanelAdministrador implements OnInit {
   readonly formatearHora = formatearHora12;
   @Input() diasCerrados: string[] = [];
   @Input() horariosPorDia: Record<string, HorarioAtencion> = {};
+  @Input() guardandoDiasCerrados = false;
   @Output() diasCerradosChange = new EventEmitter<string[]>();
   @Output() horariosPorDiaChange = new EventEmitter<Record<string, HorarioAtencion>>();
 

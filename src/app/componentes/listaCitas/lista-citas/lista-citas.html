@@ -529,6 +529,7 @@
                      [style.grid-column]="col + 2"
                      [class.es-hoy]="dia.esHoy"
                      [class.es-cerrado]="dia.esCerrado">
+                @if (!dia.esCerrado) {
                   @for (cupo of cuposDisponiblesPara(dia.fecha); track cupo.hora) {
                     @if (cupo.hora === hora) {
                       <button type="button" class="cupo-calendario"
@@ -538,6 +539,7 @@
                           ? 'Continuar con la reserva'
                           : 'El horario requiere al menos 24 horas de anticipación'"
                         (click)="agendarCupo(cupo)">Libre</button>
+                    }
                     }
                   }
                 </div>

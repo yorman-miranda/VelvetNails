@@ -6,6 +6,7 @@ import { PanelCliente } from './componentes/panel-cliente/panel-cliente';
 import { RealizarCita } from './componentes/realizar-cita/realizar-cita';
 import { ModificarCita } from './componentes/modificar-cita/modificar-cita';
 import { Inicio } from './componentes/inicio/inicio';
+import { DiasSinAtencionService } from './service/agenda/dias-sin-atencion.service';
 
 @Component({
   imports: [Inicio, PanelCliente, PanelAdministrador, RealizarCita, ModificarCita],
@@ -15,8 +16,9 @@ import { Inicio } from './componentes/inicio/inicio';
 })
 export class App implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly diasSinAtencionService = inject(DiasSinAtencionService);
   private readonly claveAdmin = 'admin123';
-  private readonly almacenamientoDiasCerrados = 'velvet-nails-dias-cerrados';
+  private readonly almacenamientoDiasCerradosAnterior = 'velvet-nails-dias-cerrados';
   private readonly almacenamientoHorarios = 'velvet-nails-horarios-por-dia';
 
   readonly vista = signal<'inicio' | 'disponibilidad' | 'administracion' | 'formulario' | 'modificar'>('inicio');
@@ -24,6 +26,9 @@ export class App implements OnInit {
   readonly sesionAdmin = signal(false);
   readonly errorLogin = signal('');
   readonly errorAlmacenamiento = signal('');
+  readonly errorDiasCerrados = signal('');
+  readonly cargandoDiasCerrados = signal(true);
+  readonly guardandoDiasCerrados = signal(false);
   readonly mensajeReserva = signal('');
   readonly diasCerrados = signal<string[]>([]);
   readonly horariosPorDia = signal<Record<string, HorarioAtencion>>({});
@@ -36,17 +41,9 @@ export class App implements OnInit {
       return;
     }
 
-    try {
-      const guardados = localStorage.getItem(this.almacenamientoDiasCerrados);
-      if (guardados) {
-        const fechas: unknown = JSON.parse(guardados);
-        if (Array.isArray(fechas) && fechas.every((fecha) => typeof fecha === 'string')) {
-          this.diasCerrados.set([...new Set(fechas)].sort());
-        } else {
-          this.errorAlmacenamiento.set('No se pudieron leer los días cerrados guardados en este navegador.');
-        }
-      }
+    this.cargarDiasCerrados();
 
+    try {
       const horariosGuardados = localStorage.getItem(this.almacenamientoHorarios);
       if (horariosGuardados) {
         const horarios: unknown = JSON.parse(horariosGuardados);
@@ -59,6 +56,51 @@ export class App implements OnInit {
     } catch {
       this.errorAlmacenamiento.set('No se pudieron leer las opciones de agenda guardadas en este navegador.');
     }
+  }
+
+  cargarDiasCerrados(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    this.cargandoDiasCerrados.set(true);
+    this.errorDiasCerrados.set('');
+
+    let fechasAnteriores: string[] = [];
+    try {
+      const guardadas = localStorage.getItem(this.almacenamientoDiasCerradosAnterior);
+      if (guardadas) {
+        const fechas: unknown = JSON.parse(guardadas);
+        if (Array.isArray(fechas) && fechas.every(
+          (fecha) => typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+        )) {
+          fechasAnteriores = [...new Set(fechas)].sort();
+        } else {
+          this.errorAlmacenamiento.set('No se pudieron leer las fechas sin atención guardadas anteriormente.');
+        }
+      }
+    } catch {
+      this.errorAlmacenamiento.set('No se pudieron leer las fechas sin atención guardadas anteriormente.');
+    }
+
+    this.diasSinAtencionService.obtenerTodos().subscribe({
+      next: (fechas) => {
+        const fechasServidor = [...new Set(fechas)].sort();
+        if (fechasServidor.length === 0 && fechasAnteriores.length > 0) {
+          this.diasSinAtencionService.reemplazarTodos(fechasAnteriores).subscribe({
+            next: (migradas) => this.finalizarCargaDiasCerrados(migradas),
+            error: () => {
+              this.errorDiasCerrados.set('No se pudieron guardar en el servidor las fechas sin atención anteriores.');
+              this.cargandoDiasCerrados.set(false);
+            },
+          });
+          return;
+        }
+
+        this.finalizarCargaDiasCerrados(fechasServidor);
+      },
+      error: () => {
+        this.errorDiasCerrados.set('No se pudieron cargar las fechas sin atención compartidas. Verifica tu conexión e inténtalo nuevamente.');
+        this.cargandoDiasCerrados.set(false);
+      },
+    });
   }
 
   abrirAgendar(): void {
@@ -100,19 +142,25 @@ export class App implements OnInit {
   }
 
   guardarDiasCerrados(fechas: string[]): void {
+    if (!isPlatformBrowser(this.platformId) || this.guardandoDiasCerrados()) return;
+
     const ordenadas = [...new Set(fechas)].sort();
+    const anteriores = this.diasCerrados();
+    this.guardandoDiasCerrados.set(true);
     this.diasCerrados.set(ordenadas);
-
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    try {
-      localStorage.setItem(this.almacenamientoDiasCerrados, JSON.stringify(ordenadas));
-      this.errorAlmacenamiento.set('');
-    } catch {
-      this.errorAlmacenamiento.set('No se pudieron guardar los días cerrados en este navegador.');
-    }
+    this.errorDiasCerrados.set('');
+    this.diasSinAtencionService.reemplazarTodos(ordenadas).subscribe({
+      next: (guardadas) => {
+        this.diasCerrados.set([...new Set(guardadas)].sort());
+        this.guardandoDiasCerrados.set(false);
+        this.limpiarDiasCerradosAnteriores();
+      },
+      error: () => {
+        this.diasCerrados.set(anteriores);
+        this.errorDiasCerrados.set('No se pudieron guardar las fechas sin atención en el servidor. Inténtalo nuevamente.');
+        this.guardandoDiasCerrados.set(false);
+      },
+    });
   }
 
   guardarHorariosPorDia(horarios: Record<string, HorarioAtencion>): void {
@@ -156,6 +204,20 @@ export class App implements OnInit {
 
   cancelarReserva(): void {
     this.vista.set('disponibilidad');
+  }
+
+  private finalizarCargaDiasCerrados(fechas: string[]): void {
+    this.diasCerrados.set([...new Set(fechas)].sort());
+    this.cargandoDiasCerrados.set(false);
+    this.limpiarDiasCerradosAnteriores();
+  }
+
+  private limpiarDiasCerradosAnteriores(): void {
+    try {
+      localStorage.removeItem(this.almacenamientoDiasCerradosAnterior);
+    } catch {
+      this.errorAlmacenamiento.set('No se pudieron borrar las fechas sin atención antiguas de este navegador.');
+    }
   }
 
   private esConfiguracionHorarios(valor: unknown): valor is Record<string, HorarioAtencion> {

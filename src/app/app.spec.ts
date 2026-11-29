@@ -1,12 +1,25 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { App } from './app';
+import { DiasSinAtencionService } from './service/agenda/dias-sin-atencion.service';
 
 describe('App', () => {
+  const diasSinAtencionService = {
+    obtenerTodos: vi.fn().mockReturnValue(of([])),
+    reemplazarTodos: vi.fn().mockReturnValue(of([])),
+  };
+
   beforeEach(async () => {
+    diasSinAtencionService.obtenerTodos.mockReturnValue(of([]));
+    diasSinAtencionService.reemplazarTodos.mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient()],
+      providers: [
+        provideHttpClient(),
+        { provide: DiasSinAtencionService, useValue: diasSinAtencionService },
+      ],
     })
       .compileComponents();
   });

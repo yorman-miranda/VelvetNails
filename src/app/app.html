@@ -20,11 +20,18 @@
   @if (mensajeReserva()) {
     <p class="mensaje-reserva" role="status">{{ mensajeReserva() }}</p>
   }
-  <app-panel-cliente
-    [permiteAgendar]="permiteAgendar()"
-    [diasCerrados]="diasCerrados()"
-    [horariosPorDia]="horariosPorDia()"
-    (solicitarAgendar)="seleccionarCupo($event)" />
+  @if (cargandoDiasCerrados()) {
+    <p role="status">Cargando las fechas sin atención...</p>
+  } @else if (errorDiasCerrados()) {
+    <p role="alert">{{ errorDiasCerrados() }}</p>
+    <button type="button" (click)="cargarDiasCerrados()">Volver a intentar</button>
+  } @else {
+    <app-panel-cliente
+      [permiteAgendar]="permiteAgendar()"
+      [diasCerrados]="diasCerrados()"
+      [horariosPorDia]="horariosPorDia()"
+      (solicitarAgendar)="seleccionarCupo($event)" />
+  }
 } @else if (vista() === 'administracion' && sesionAdmin()) {
   <nav class="barra-navegacion" aria-label="Navegación de administración">
     <button type="button" (click)="cerrarSesion()">← Cerrar sesión</button>
@@ -33,28 +40,50 @@
   @if (errorAlmacenamiento()) {
     <p class="aviso-almacenamiento" role="alert">{{ errorAlmacenamiento() }}</p>
   }
-  <app-panel-administrador
-    [diasCerrados]="diasCerrados()"
-    [horariosPorDia]="horariosPorDia()"
-    (diasCerradosChange)="guardarDiasCerrados($event)"
-    (horariosPorDiaChange)="guardarHorariosPorDia($event)" />
+  @if (cargandoDiasCerrados()) {
+    <p role="status">Cargando las fechas sin atención...</p>
+  } @else if (errorDiasCerrados()) {
+    <p role="alert">{{ errorDiasCerrados() }}</p>
+    <button type="button" (click)="cargarDiasCerrados()">Volver a intentar</button>
+  } @else {
+    <app-panel-administrador
+      [diasCerrados]="diasCerrados()"
+      [horariosPorDia]="horariosPorDia()"
+      [guardandoDiasCerrados]="guardandoDiasCerrados()"
+      (diasCerradosChange)="guardarDiasCerrados($event)"
+      (horariosPorDiaChange)="guardarHorariosPorDia($event)" />
+  }
 } @else if (vista() === 'formulario') {
-  <app-realizar-cita
-    [fechaInicial]="fechaSeleccionada()"
-    [horaInicial]="horaSeleccionada()"
-    [duracionInicial]="duracionSeleccionada()"
-    [diasCerrados]="diasCerrados()"
-    [horariosPorDia]="horariosPorDia()"
-    (citaCreada)="citaCreada()"
-    (cancelar)="cancelarReserva()"
-    (volverInicio)="volverInicio()" />
+  @if (cargandoDiasCerrados()) {
+    <p role="status">Cargando las fechas sin atención...</p>
+  } @else if (errorDiasCerrados()) {
+    <p role="alert">{{ errorDiasCerrados() }}</p>
+    <button type="button" (click)="cargarDiasCerrados()">Volver a intentar</button>
+  } @else {
+    <app-realizar-cita
+      [fechaInicial]="fechaSeleccionada()"
+      [horaInicial]="horaSeleccionada()"
+      [duracionInicial]="duracionSeleccionada()"
+      [diasCerrados]="diasCerrados()"
+      [horariosPorDia]="horariosPorDia()"
+      (citaCreada)="citaCreada()"
+      (cancelar)="cancelarReserva()"
+      (volverInicio)="volverInicio()" />
+  }
 } @else if (vista() === 'modificar') {
   <nav class="barra-navegacion" aria-label="Navegación">
     <button type="button" (click)="volverInicio()">← Inicio</button>
     <span>Modificar cita</span>
   </nav>
-  <app-modificar-cita
-    [diasCerrados]="diasCerrados()"
-    [horariosPorDia]="horariosPorDia()"
-    (cancelar)="volverInicio()" />
+  @if (cargandoDiasCerrados()) {
+    <p role="status">Cargando las fechas sin atención...</p>
+  } @else if (errorDiasCerrados()) {
+    <p role="alert">{{ errorDiasCerrados() }}</p>
+    <button type="button" (click)="cargarDiasCerrados()">Volver a intentar</button>
+  } @else {
+    <app-modificar-cita
+      [diasCerrados]="diasCerrados()"
+      [horariosPorDia]="horariosPorDia()"
+      (cancelar)="volverInicio()" />
+  }
 }

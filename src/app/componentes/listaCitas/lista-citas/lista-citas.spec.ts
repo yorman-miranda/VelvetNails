@@ -244,6 +244,44 @@ describe('ListaCitas', () => {
     }
   });
 
+  it('does not render free slots in the closed day column', () => {
+    component.semanaSiguiente();
+    component.semanaSiguiente();
+    const diaCerrado = component.diasSemana[2];
+    component.diasCerrados = [diaCerrado.fecha];
+    fixture.detectChanges();
+
+    const columnaCerrada = String(component.diasSemana.findIndex(
+      (dia) => dia.fecha === diaCerrado.fecha
+    ) + 2);
+    const celdasCerradas = Array.from(
+      fixture.nativeElement.querySelectorAll('.calendario-celda')
+    ).filter((celda) => (celda as HTMLElement).style.gridColumn === columnaCerrada);
+
+    expect(celdasCerradas).toHaveLength(component.horas.length);
+    expect(celdasCerradas.every((celda) =>
+      (celda as HTMLElement).querySelector('.cupo-calendario') === null
+    )).toBe(true);
+    expect(fixture.nativeElement.querySelector('.cupo-calendario')).not.toBeNull();
+  });
+
+  it('keeps closed days blank in the client and admin weekly calendars', () => {
+    const [anio, mes, dia] = component.diasSemana[2].fecha.split('-').map(Number);
+    const fechaCerrada = `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+    component.diasCerrados = [fechaCerrada];
+    component.citas.set([{ ...citaPendiente, anio, mes, dia }]);
+
+    for (const vista of ['cliente', 'admin'] as const) {
+      component.vista = vista;
+      component.modoAdmin = 'calendario';
+      fixture.detectChanges();
+
+      expect(component.citasCalendario).toEqual([]);
+      expect(component.agendaMovil).toEqual([]);
+      expect(fixture.nativeElement.querySelector('.cita-calendario, .evento-cita-admin')).toBeNull();
+    }
+  });
+
   it('shows pending on the occupied block for a pending appointment', () => {
     const [anio, mes, dia] = component.diasSemana[2].fecha.split('-').map(Number);
     component.citas.set([{ ...citaPendiente, anio, mes, dia }]);
