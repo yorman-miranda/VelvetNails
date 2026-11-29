@@ -167,8 +167,7 @@
 
         @if (duracionSeleccionada === 3) {
           <p class="nota-regla">
-            La cita de 3 horas solo puede ser la primera (8:00 a. m.) o la última (2:00 p. m.) del día,
-            y solo se permite una por día.
+            Se permiten varias citas de 3 horas por día si hay cupos disponibles, con inicios hasta las 5:00 p. m.
           </p>
         }
       }
@@ -184,7 +183,7 @@
     <header class="encabezado">
       <p class="etiqueta">AGENDA</p>
       <h1 id="titulo-cronograma">Agenda tu cita</h1>
-      <p>Horario de atención: 8:00 a. m. a 7:00 p. m. Se permiten hasta 5 citas al día.</p>
+      <p>Los inicios de cita son de 8:00 a. m. a 5:00 p. m.; pueden terminar hasta las 8:00 p. m. Se permiten hasta 5 citas al día.</p>
     </header>
   }
 
@@ -471,7 +470,7 @@
         <div class="icono-panel cliente-icono" aria-hidden="true">◷</div>
         <div>
           <h2 id="titulo-disponibilidad">Horario de atención</h2>
-          <p>Horario habitual: 8:00 a. m. a 7:00 p. m. Agenda con al menos 24 horas de anticipación; pueden existir horarios especiales por fecha.</p>
+          <p>Los inicios de cita son de 8:00 a. m. a 5:00 p. m. y pueden terminar hasta las 8:00 p. m. Agenda con al menos 24 horas de anticipación.</p>
         </div>
       </header>
 
@@ -546,19 +545,22 @@
             }
             @for (cita of citasCalendario; track cita.idCita) {
               <article class="cita-calendario ocupada"
+                       [class.pendiente]="estadoCitaDe(cita) === 'PENDIENTE_PAGO'"
                        [style.grid-row]="(cita.fila + 2) + ' / span ' + cita.span"
                        [style.grid-column]="cita.columna + 2"
-                       [attr.aria-label]="'Ocupado de ' + formatearHora(cita.horaCita) + ' a ' +
+                       [attr.aria-label]="(estadoCitaDe(cita) === 'PENDIENTE_PAGO' ? 'Pendiente' : 'Ocupado') +
+                         ' de ' + formatearHora(cita.horaCita) + ' a ' +
                          formatearHora(cita.horaCita + cita.tiempoCita)">
-                <p class="cita-duracion">Ocupado</p>
+                <p class="cita-duracion">
+                  {{ estadoCitaDe(cita) === 'PENDIENTE_PAGO' ? 'Pendiente' : 'Ocupado' }}
+                </p>
               </article>
             }
           </div>
         </div>
 
         <p class="nota-regla">
-          La cita de 3 horas solo puede iniciar a las 8:00 a. m. o a las 4:00 p. m.,
-          y solo se permite una por día.
+          Se permiten varias citas de 3 horas por día si hay cupos disponibles, con inicios hasta las 5:00 p. m.
         </p>
       }
     </section>

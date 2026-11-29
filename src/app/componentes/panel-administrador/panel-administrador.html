@@ -39,7 +39,7 @@
         <header>
           <p class="etiqueta">AGENDA</p>
           <h1 id="titulo-horarios">Horario por día</h1>
-          <p>Configura el horario de atención para una fecha específica.</p>
+          <p>Configura las horas de inicio de las citas para una fecha específica.</p>
         </header>
         <section class="configuracion-card" aria-labelledby="titulo-horario-dia">
           <h2 id="titulo-horario-dia">Horario de atención</h2>
@@ -51,7 +51,7 @@
             </div>
             <div class="campos-horario">
               <div class="campo">
-                <label for="horaInicio">Desde</label>
+                <label for="horaInicio">Primer inicio</label>
                 <select id="horaInicio" name="horaInicio" [(ngModel)]="horaInicio">
                   @for (hora of horas; track hora) {
                     <option [ngValue]="hora">{{ formatearHora(hora) }}</option>
@@ -59,7 +59,7 @@
                 </select>
               </div>
               <div class="campo">
-                <label for="horaFin">Hasta</label>
+                <label for="horaFin">Último inicio</label>
                 <select id="horaFin" name="horaFin" [(ngModel)]="horaFin">
                   @for (hora of horas; track hora) {
                     <option [ngValue]="hora">{{ formatearHora(hora) }}</option>
@@ -67,7 +67,7 @@
                 </select>
               </div>
             </div>
-            <p class="ayuda">El horario debe permitir citas de al menos 2 horas. El horario habitual es 8:00 a. m. a 7:00 p. m.</p>
+            <p class="ayuda">Las citas pueden iniciar entre las 8:00 a. m. y las 5:00 p. m. Una cita iniciada a las 5 puede terminar hasta las 8:00 p. m.</p>
             <div class="acciones-config">
               <button type="submit" [disabled]="horarioInvalido">Guardar horario</button>
               @if (horariosPorDia[fechaHorario]) {

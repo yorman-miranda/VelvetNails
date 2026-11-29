@@ -23,23 +23,20 @@ export class ModificarCita {
   @Output() cancelar = new EventEmitter<void>();
 
   readonly fechaMinima = this.hoyIso();
-  readonly horas = Array.from({ length: 12 }, (_, indice) => indice + 8);
+  readonly horas = Array.from({ length: 10 }, (_, indice) => indice + 8);
   get horasDisponibles(): number[] {
     if (!this.fechaValida(this.fecha)) return [];
 
-    const horario = this.horariosPorDia[this.fecha] ?? { horaInicio: 8, horaFin: 19 };
+    const horario = this.horariosPorDia[this.fecha] ?? { horaInicio: 8, horaFin: 17 };
     const citasDelDia = this.citas.filter((cita) =>
       cita.idCita !== this.citaSeleccionada?.idCita &&
       cita.estadoCita !== 'RECHAZADA' &&
       this.fechaDeCita(cita) === this.fecha
     );
     if (citasDelDia.length >= 5) return [];
-    const yaHayCitaLarga = citasDelDia.some((cita) => cita.tiempoCita === 3);
     const disponibles: number[] = [];
 
-    for (let hora = horario.horaInicio; hora + this.tiempoCita <= horario.horaFin; hora++) {
-      if (this.tiempoCita === 3 && (yaHayCitaLarga || (hora !== 8 && hora !== 16))) continue;
-
+    for (let hora = horario.horaInicio; hora <= horario.horaFin; hora++) {
       if (!this.tieneAnticipacionSuficiente(this.fecha, hora)) continue;
 
       const seCruza = citasDelDia.some((cita) =>
@@ -69,21 +66,14 @@ export class ModificarCita {
   get formularioInvalido(): boolean {
     if (!this.citaSeleccionada || !this.fechaValida(this.fecha)) return true;
 
-    const horario = this.horariosPorDia[this.fecha] ?? { horaInicio: 8, horaFin: 19 };
+    const horario = this.horariosPorDia[this.fecha] ?? { horaInicio: 8, horaFin: 17 };
     if (
       !Number.isInteger(this.horaCita) ||
       this.horaCita < horario.horaInicio ||
-      this.horaCita + this.tiempoCita > horario.horaFin ||
+      this.horaCita > horario.horaFin ||
+      this.horaCita + this.tiempoCita > 20 ||
       (this.tiempoCita !== 2 && this.tiempoCita !== 3) ||
       !this.tieneAnticipacionSuficiente(this.fecha, this.horaCita)
-    ) {
-      return true;
-    }
-
-    if (
-      this.tiempoCita === 3 &&
-      this.horaCita !== 8 &&
-      this.horaCita !== 16
     ) {
       return true;
     }

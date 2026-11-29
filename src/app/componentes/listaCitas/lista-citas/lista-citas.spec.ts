@@ -63,7 +63,7 @@ describe('ListaCitas', () => {
     component.horariosPorDia = { [fecha]: { horaInicio: 10, horaFin: 15 } };
     component.duracionSeleccionada = 2;
 
-    expect(component.cuposDisponibles.map((cupo) => cupo.hora)).toEqual([10, 11, 12, 13]);
+    expect(component.cuposDisponibles.map((cupo) => cupo.hora)).toEqual([10, 11, 12, 13, 14, 15]);
   });
 
   it('shows only tomorrow slots that still meet the 24-hour notice', () => {
@@ -192,15 +192,16 @@ describe('ListaCitas', () => {
     }
   });
 
-  it('offers three-hour slots only at 08:00 or 16:00', () => {
+  it('offers three-hour slots at any available start time through 17:00', () => {
     const fecha = fechaFutura();
     component.fechaSeleccionada = fecha;
     component.duracionSeleccionada = 3;
 
-    expect(component.cuposDisponibles.map((cupo) => cupo.hora)).toEqual([8, 16]);
+    expect(component.cuposDisponibles.map((cupo) => cupo.hora))
+      .toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   });
 
-  it('does not offer another three-hour slot when one is already booked', () => {
+  it('offers non-overlapping three-hour slots when another long appointment is booked', () => {
     const fecha = fechaFutura();
     component.fechaSeleccionada = fecha;
     component.duracionSeleccionada = 3;
@@ -213,7 +214,45 @@ describe('ListaCitas', () => {
       tiempoCita: 3,
     }]);
 
-    expect(component.cuposDisponibles).toEqual([]);
+    expect(component.cuposDisponibles.map((cupo) => cupo.hora))
+      .toEqual([11, 12, 13, 14, 15, 16, 17]);
+  });
+
+  it('offers a 17:00 slot when the preceding two-hour appointment ends at 17:00', () => {
+    const fecha = fechaFutura();
+    component.fechaSeleccionada = fecha;
+    component.duracionSeleccionada = 2;
+    component.citas.set([{
+      ...citaPendiente,
+      dia: Number(fecha.slice(8, 10)),
+      mes: Number(fecha.slice(5, 7)),
+      anio: Number(fecha.slice(0, 4)),
+      horaCita: 15,
+      tiempoCita: 2,
+    }]);
+
+    expect(component.cuposDisponibles.map((cupo) => cupo.hora)).toContain(17);
+  });
+
+  it('does not show free slots on a day closed by the administrator in either client view', () => {
+    const fecha = fechaFutura();
+    component.diasCerrados = [fecha];
+
+    for (const permiteAgendar of [false, true]) {
+      component.permiteAgendar = permiteAgendar;
+      expect(component.cuposDisponiblesPara(fecha)).toEqual([]);
+    }
+  });
+
+  it('shows pending on the occupied block for a pending appointment', () => {
+    const [anio, mes, dia] = component.diasSemana[2].fecha.split('-').map(Number);
+    component.citas.set([{ ...citaPendiente, anio, mes, dia }]);
+    fixture.detectChanges();
+
+    const bloque = fixture.nativeElement.querySelector('.cita-calendario') as HTMLElement;
+    expect(bloque.textContent).toContain('Pendiente');
+    expect(bloque.getAttribute('aria-label')).toContain('Pendiente');
+    expect(bloque.classList).toContain('pendiente');
   });
 
   it('confirms payment by persisting the appointment status', () => {
@@ -306,13 +345,14 @@ describe('ListaCitas', () => {
     expect(tarjeta.textContent).toContain('12:00 p. m.');
     expect(tarjeta.textContent).toContain('Ana Lopez');
     expect(tarjeta.textContent).toContain('Pendiente de pago');
+    expect(tarjeta.classList).toContain('pendiente');
 
     tarjeta.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
-  it('renders occupied appointments across their full duration', () => {
+  it('renders pending appointments across their full duration', () => {
     const [anio, mes, dia] = component.diasSemana[2].fecha.split('-').map(Number);
     component.citas.set([{
       ...citaPendiente,
@@ -327,7 +367,7 @@ describe('ListaCitas', () => {
     const evento = fixture.nativeElement.querySelector('.cita-calendario.ocupada') as HTMLElement;
     expect(evento).not.toBeNull();
     expect(evento.style.gridRow).toBe('2 / span 2');
-    expect(evento.textContent.trim()).toBe('Ocupado');
+    expect(evento.textContent.trim()).toBe('Pendiente');
     expect(fixture.nativeElement.querySelectorAll('.calendario-dia-header')).toHaveLength(7);
   });
 

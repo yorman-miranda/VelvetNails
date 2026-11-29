@@ -134,11 +134,11 @@ export class App implements OnInit {
     if (this.diasCerrados().includes(cupo.fecha)) {
       return;
     }
-    const horario = this.horariosPorDia()[cupo.fecha] ?? { horaInicio: 8, horaFin: 19 };
+    const horario = this.horariosPorDia()[cupo.fecha] ?? { horaInicio: 8, horaFin: 17 };
     if (
       cupo.hora < horario.horaInicio ||
-      cupo.hora + cupo.duracion > horario.horaFin ||
-      (cupo.duracion === 3 && cupo.hora !== 8 && cupo.hora !== 16)
+      cupo.hora > horario.horaFin ||
+      cupo.hora + cupo.duracion > 20
     ) {
       return;
     }
@@ -181,7 +181,7 @@ export class App implements OnInit {
         Number.isInteger(horaInicio) &&
         Number.isInteger(horaFin) &&
         horaInicio >= 8 &&
-        horaFin <= 19 &&
-        horaFin - horaInicio >= 2;
+        horaFin <= 17 &&
+        horaFin >= horaInicio;
   }
 }

@@ -562,6 +562,12 @@ button {
   color: #806b76;
 }
 
+.cita-calendario.ocupada.pendiente {
+  border-color: #d5a35b;
+  background: #fff3dd;
+  color: #5e451f;
+}
+
 .cita-duracion {
   margin: 0;
   color: #806b76;
@@ -608,6 +614,13 @@ span.cupo-calendario {
     cursor: pointer;
     font: inherit;
     text-align: left;
+  }
+
+  .cita-agenda-movil.pendiente {
+    border-color: #efd39f;
+    border-left-color: #d5a35b;
+    background: #fff3dd;
+    color: #5e451f;
   }
 
   .calendario {

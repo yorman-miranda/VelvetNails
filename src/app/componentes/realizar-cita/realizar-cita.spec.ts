@@ -67,15 +67,23 @@ describe('RealizarCita', () => {
     expect(volverInicio).toHaveBeenCalledOnce();
   });
 
-  it('offers start hours from 08:00 through 19:00', () => {
-    expect(component.horas).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  it('offers appointment start hours through 17:00', () => {
+    expect(component.horas).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   });
 
-  it('only offers three-hour slots at 08:00 or 16:00', () => {
+  it('offers three-hour slots at any start hour through 17:00', () => {
     component.tiempoCita = 3;
     component.fecha = fechaFutura();
 
-    expect(component.horasDisponibles).toEqual([8, 16]);
+    expect(component.horasDisponibles).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  });
+
+  it('does not show available hours on a date closed by the administrator', () => {
+    component.fecha = fechaFutura();
+    component.diasCerrados = [component.fecha];
+
+    expect(component.horasDisponibles).toEqual([]);
+    expect(component.citaInvalida).toBe(true);
   });
 
   it('requires at least 24 hours between now and the appointment start', () => {

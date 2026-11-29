@@ -76,8 +76,17 @@ describe('ModificarCita', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Buscando...');
   });
 
-  it('offers start hours from 08:00 through 19:00', () => {
-    expect(component.horas).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  it('offers appointment start hours through 17:00', () => {
+    expect(component.horas).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  });
+
+  it('allows a three-hour change at any available time through 17:00', () => {
+    component.citaSeleccionada = cita;
+    component.citas = [cita];
+    component.fecha = '2030-05-15';
+    component.tiempoCita = 3;
+
+    expect(component.horasDisponibles).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   });
 
   it('supports phone searches with multiple matching clients', () => {

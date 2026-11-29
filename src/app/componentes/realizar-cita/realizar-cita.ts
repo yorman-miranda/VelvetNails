@@ -28,7 +28,7 @@ export class RealizarCita {
   @Output() volverInicio = new EventEmitter<void>();
 
   readonly fechaMinima = this.hoyIso();
-  readonly horas = Array.from({ length: 12 }, (_, indice) => indice + 8);
+  readonly horas = Array.from({ length: 10 }, (_, indice) => indice + 8);
   fecha = this.fechaMinima;
   horaCita = 8;
   tiempoCita: 2 | 3 = 2;
@@ -48,11 +48,11 @@ export class RealizarCita {
   }
 
   get horasDisponibles(): number[] {
-    const horario = this.horariosPorDia[this.fecha] ?? { horaInicio: 8, horaFin: 19 };
+    if (!this.fechaValida(this.fecha)) return [];
+    const horario = this.horariosPorDia[this.fecha] ?? { horaInicio: 8, horaFin: 17 };
     return this.horas.filter((hora) =>
       hora >= horario.horaInicio &&
-      hora + this.tiempoCita <= horario.horaFin &&
-      (this.tiempoCita !== 3 || hora === 8 || hora === 16)
+      hora <= horario.horaFin
     );
   }
 

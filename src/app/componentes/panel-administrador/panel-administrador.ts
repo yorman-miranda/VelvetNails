@@ -18,19 +18,25 @@ export class PanelAdministrador implements OnInit {
   @Output() horariosPorDiaChange = new EventEmitter<Record<string, HorarioAtencion>>();
 
   readonly fechaMinima = this.hoyIso();
-  readonly horas = Array.from({ length: 12 }, (_, indice) => indice + 8);
+  readonly horas = Array.from({ length: 10 }, (_, indice) => indice + 8);
   fechaCierre = '';
   fechaHorario = this.fechaMinima;
   seccion: 'citas' | 'calendario' | 'horarios' | 'cierres' = 'citas';
   horaInicio = 8;
-  horaFin = 19;
+  horaFin = 17;
 
   ngOnInit(): void {
     this.cargarHorario(this.fechaHorario);
   }
 
   guardarHorario(): void {
-    if (!this.fechaHorario || this.fechaHorario < this.fechaMinima || this.horaFin - this.horaInicio < 2) {
+    if (
+      !this.fechaHorario ||
+      this.fechaHorario < this.fechaMinima ||
+      this.horaInicio < 8 ||
+      this.horaFin > 17 ||
+      this.horaFin < this.horaInicio
+    ) {
       return;
     }
 
@@ -43,7 +49,7 @@ export class PanelAdministrador implements OnInit {
   cargarHorario(fecha: string): void {
     const horario = this.horariosPorDia[fecha];
     this.horaInicio = horario?.horaInicio ?? 8;
-    this.horaFin = horario?.horaFin ?? 19;
+    this.horaFin = horario?.horaFin ?? 17;
   }
 
   quitarHorario(fecha: string): void {
@@ -80,7 +86,9 @@ export class PanelAdministrador implements OnInit {
   get horarioInvalido(): boolean {
     return !this.fechaHorario ||
       this.fechaHorario < this.fechaMinima ||
-      this.horaFin - this.horaInicio < 2;
+      this.horaInicio < 8 ||
+      this.horaFin > 17 ||
+      this.horaFin < this.horaInicio;
   }
 
   private hoyIso(): string {
