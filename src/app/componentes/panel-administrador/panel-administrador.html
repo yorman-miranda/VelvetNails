@@ -11,6 +11,11 @@
       (click)="seccion = 'calendario'">
       <span aria-hidden="true">▤</span> Calendario
     </button>
+    <button type="button" [class.activo]="seccion === 'eliminar'"
+      [attr.aria-current]="seccion === 'eliminar' ? 'page' : null"
+      (click)="seccion = 'eliminar'">
+      <span aria-hidden="true">×</span> Eliminar cita
+    </button>
     <button type="button" [class.activo]="seccion === 'horarios'"
       [attr.aria-current]="seccion === 'horarios' ? 'page' : null"
       (click)="seccion = 'horarios'">
@@ -34,6 +39,8 @@
         modoAdmin="calendario"
         [diasCerrados]="diasCerrados"
         [horariosPorDia]="horariosPorDia" />
+    } @else if (seccion === 'eliminar') {
+      <app-modificar-cita modo="eliminar" (cancelar)="seccion = 'citas'" />
     } @else if (seccion === 'horarios') {
       <section class="configuracion-admin" aria-labelledby="titulo-horarios">
         <header>

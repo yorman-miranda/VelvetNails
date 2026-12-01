@@ -20,6 +20,7 @@ export class ModificarCita {
 
   @Input() diasCerrados: string[] = [];
   @Input() horariosPorDia: Record<string, HorarioAtencion> = {};
+  @Input() modo: 'modificar' | 'eliminar' = 'modificar';
   @Output() cancelar = new EventEmitter<void>();
 
   readonly fechaMinima = this.hoyIso();
@@ -59,6 +60,8 @@ export class ModificarCita {
   tiempoCita: 2 | 3 = 2;
   buscando = false;
   guardando = false;
+  eliminando = false;
+  citaPendienteEliminar: Cita | null = null;
   mensajeError = '';
   mensajeInfo = '';
   mensajeExito = '';
@@ -110,6 +113,7 @@ export class ModificarCita {
     this.citas = [];
     this.citasPorCliente.clear();
     this.citaSeleccionada = null;
+    this.citaPendienteEliminar = null;
 
     const resultados$ = this.tipoBusqueda === 'documento'
       ? this.clienteService.buscarCitasPorDocumento(termino)
@@ -147,17 +151,66 @@ export class ModificarCita {
     this.clienteSeleccionado = cliente;
     this.mensajeError = '';
     this.mensajeInfo = '';
+    this.mensajeExito = '';
+    this.citaPendienteEliminar = null;
     this.citas = this.citasPorCliente.get(cliente.idCliente) ?? [];
     this.citaSeleccionada = null;
-    this.citas = this.citas.filter((cita) => cita.estadoCita !== 'RECHAZADA');
     if (this.citas.length === 0) {
-      this.mensajeInfo = 'Este cliente no tiene citas activas para modificar.';
+      this.mensajeInfo = 'Este cliente no tiene citas registradas.';
     }
   }
 
+  solicitarEliminacion(cita: Cita): void {
+    this.citaPendienteEliminar = cita;
+    this.citaSeleccionada = null;
+    this.mensajeError = '';
+    this.mensajeExito = '';
+  }
+
+  cancelarEliminacion(): void {
+    if (this.eliminando) return;
+    this.citaPendienteEliminar = null;
+  }
+
+  confirmarEliminacion(): void {
+    const cita = this.citaPendienteEliminar;
+    if (this.eliminando || !cita) return;
+
+    this.eliminando = true;
+    this.mensajeError = '';
+    this.mensajeExito = '';
+    this.citaService.deleteCita(cita.idCita).pipe(
+      finalize(() => {
+        this.eliminando = false;
+        this.changeDetectorRef.markForCheck();
+      }),
+    ).subscribe({
+      next: () => {
+        this.citas = this.citas.filter((actual) => actual.idCita !== cita.idCita);
+        if (this.clienteSeleccionado) {
+          this.citasPorCliente.set(
+            this.clienteSeleccionado.idCliente,
+            this.citas.filter((actual) => actual.cliente.idCliente === this.clienteSeleccionado?.idCliente),
+          );
+        }
+        this.citaSeleccionada = null;
+        this.citaPendienteEliminar = null;
+        this.mensajeExito = 'La cita se eliminó permanentemente.';
+        if (this.citas.length === 0) {
+          this.mensajeInfo = 'Este cliente no tiene citas registradas.';
+        }
+      },
+      error: () => {
+        this.mensajeError = 'No se pudo eliminar la cita. Inténtalo nuevamente.';
+      },
+    });
+  }
+
   editar(cita: Cita): void {
+    if (this.modo === 'eliminar') return;
     if (!this.esModificable(cita)) return;
     this.citaSeleccionada = cita;
+    this.citaPendienteEliminar = null;
     this.fecha = this.fechaDeCita(cita);
     this.horaCita = cita.horaCita;
     this.tiempoCita = cita.tiempoCita === 3 ? 3 : 2;
@@ -184,6 +237,9 @@ export class ModificarCita {
   }
 
   motivoNoModificable(cita: Cita): string {
+    if (cita.estadoCita === 'RECHAZADA') {
+      return 'Esta cita fue rechazada y no se puede modificar.';
+    }
     return this.inicioDeCita(cita) <= Date.now()
       ? 'La cita ya pasó y no se puede modificar.'
       : 'No se puede modificar: faltan menos de 24 horas para la cita.';

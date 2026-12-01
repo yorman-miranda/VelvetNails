@@ -116,6 +116,10 @@ button.secundario {
   color: #684f5d;
 }
 
+button.eliminar {
+  background: #a93642;
+}
+
 .resultados,
 .formulario-edicion {
   margin-top: 28px;
@@ -137,6 +141,7 @@ button.secundario {
 
 .cita {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -144,6 +149,27 @@ button.secundario {
   border: 1px solid #f0dce5;
   border-radius: 10px;
   background: #fffafd;
+}
+
+.acciones-cita {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirmacion-eliminacion {
+  flex-basis: 100%;
+  padding: 12px;
+  border: 1px solid #efc1c4;
+  border-radius: 9px;
+  background: #fff5f5;
+}
+
+.confirmacion-eliminacion p {
+  margin: 0;
+  color: #8d2934;
 }
 
 .cita p {

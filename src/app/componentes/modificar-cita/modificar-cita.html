@@ -2,8 +2,12 @@
   <section class="tarjeta" aria-labelledby="titulo-modificar">
     <header>
       <p class="etiqueta">MIS CITAS</p>
-      <h1 id="titulo-modificar">Modificar cita</h1>
-      <p>Busca tus citas con el documento o teléfono registrado.</p>
+      <h1 id="titulo-modificar">{{ modo === 'eliminar' ? 'Eliminar cita' : 'Modificar cita' }}</h1>
+      <p>
+        {{ modo === 'eliminar'
+          ? 'Busca la cita por el documento o teléfono registrado para eliminarla permanentemente.'
+          : 'Busca tus citas con el documento o teléfono registrado.' }}
+      </p>
     </header>
 
     <form class="busqueda" (ngSubmit)="buscar()">
@@ -60,12 +64,33 @@
                 <strong>{{ cita.dia }}/{{ cita.mes }}/{{ cita.anio }} · {{ formatearHora(cita.horaCita) }}</strong>
                 <p>{{ cita.tiempoCita }} horas · {{ cita.estadoCita }}</p>
               </div>
-              @if (esModificable(cita)) {
-                <button type="button" class="secundario" (click)="editar(cita)">
-                  Modificar
+              <div class="acciones-cita">
+                @if (modo === 'modificar') {
+                  @if (esModificable(cita)) {
+                    <button type="button" class="secundario" (click)="editar(cita)">
+                      Modificar
+                    </button>
+                  } @else {
+                    <span class="aviso-plazo">{{ motivoNoModificable(cita) }}</span>
+                  }
+                }
+                <button type="button" class="eliminar" [disabled]="eliminando"
+                  (click)="solicitarEliminacion(cita)">
+                  Eliminar
                 </button>
-              } @else {
-                <span class="aviso-plazo">{{ motivoNoModificable(cita) }}</span>
+              </div>
+              @if (citaPendienteEliminar?.idCita === cita.idCita) {
+                <div class="confirmacion-eliminacion" role="alert">
+                  <p>¿Eliminar permanentemente esta cita? Esta acción no se puede deshacer.</p>
+                  <div class="acciones">
+                    <button type="button" class="secundario" [disabled]="eliminando"
+                      (click)="cancelarEliminacion()">Conservar cita</button>
+                    <button type="button" class="eliminar" [disabled]="eliminando"
+                      (click)="confirmarEliminacion()">
+                      {{ eliminando ? 'Eliminando...' : 'Eliminar permanentemente' }}
+                    </button>
+                  </div>
+                </div>
               }
             </article>
           }
@@ -118,7 +143,9 @@
     }
 
     <footer>
-      <button type="button" class="secundario" (click)="cancelar.emit()">Volver al inicio</button>
+      <button type="button" class="secundario" (click)="cancelar.emit()">
+        {{ modo === 'eliminar' ? 'Volver a citas' : 'Volver al inicio' }}
+      </button>
     </footer>
   </section>
 </main>

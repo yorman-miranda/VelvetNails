@@ -33,6 +33,7 @@ describe('ModificarCita', () => {
   const citaService = {
     obtenerCitaPorCliente: vi.fn().mockReturnValue(of([cita])),
     updateCita: vi.fn().mockReturnValue(of(cita)),
+    deleteCita: vi.fn().mockReturnValue(of(void 0)),
   };
 
   beforeEach(async () => {
@@ -40,6 +41,7 @@ describe('ModificarCita', () => {
     clienteService.buscarCitasPorTelefono.mockClear();
     citaService.obtenerCitaPorCliente.mockClear();
     citaService.updateCita.mockClear();
+    citaService.deleteCita.mockClear();
     await TestBed.configureTestingModule({
       imports: [ModificarCita],
       providers: [
@@ -167,5 +169,35 @@ describe('ModificarCita', () => {
       tiempoCita: futura.tiempoCita,
       idCliente: cliente.idCliente,
     });
+  });
+
+  it('permanently deletes the selected appointment after confirmation', () => {
+    component.clienteSeleccionado = cliente;
+    component.citas = [cita];
+    component.solicitarEliminacion(cita);
+
+    expect(citaService.deleteCita).not.toHaveBeenCalled();
+
+    component.confirmarEliminacion();
+
+    expect(citaService.deleteCita).toHaveBeenCalledWith(cita.idCita);
+    expect(component.citas).toEqual([]);
+    expect(component.citaPendienteEliminar).toBeNull();
+    expect(component.mensajeExito).toContain('permanentemente');
+  });
+
+  it('keeps the appointment and reports an error when deletion fails', () => {
+    citaService.deleteCita.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 500 }))
+    );
+    component.clienteSeleccionado = cliente;
+    component.citas = [cita];
+    component.solicitarEliminacion(cita);
+
+    component.confirmarEliminacion();
+
+    expect(component.citas).toEqual([cita]);
+    expect(component.eliminando).toBe(false);
+    expect(component.mensajeError).toContain('No se pudo eliminar');
   });
 });

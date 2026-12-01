@@ -2,10 +2,11 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HorarioAtencion } from '../../service/cita/cita.service';
 import { ListaCitas } from '../listaCitas/lista-citas/lista-citas';
+import { ModificarCita } from '../modificar-cita/modificar-cita';
 import { formatearHora as formatearHora12 } from '../../utilidades/formato-hora';
 
 @Component({
-  imports: [FormsModule, ListaCitas],
+  imports: [FormsModule, ListaCitas, ModificarCita],
   selector: 'app-panel-administrador',
   styleUrl: './panel-administrador.css',
   templateUrl: './panel-administrador.html',
@@ -22,7 +23,7 @@ export class PanelAdministrador implements OnInit {
   readonly horas = Array.from({ length: 10 }, (_, indice) => indice + 8);
   fechaCierre = '';
   fechaHorario = this.fechaMinima;
-  seccion: 'citas' | 'calendario' | 'horarios' | 'cierres' = 'citas';
+  seccion: 'citas' | 'calendario' | 'eliminar' | 'horarios' | 'cierres' = 'citas';
   horaInicio = 8;
   horaFin = 17;
 
